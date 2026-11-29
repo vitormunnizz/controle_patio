@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X, Trash2, Camera, Loader2, Download } from "lucide-react";
-import { deletarFotoLocal } from "@/app/veiculos/[id]/actions";
+import { deletarFoto } from "@/app/veiculos/[id]/actions";
 import { FotoSerializada } from "@/types/kanban";
 
 export function GaleriaFotos({ fotos, veiculoId }: { fotos: FotoSerializada[], veiculoId: number }) {
@@ -26,13 +26,13 @@ export function GaleriaFotos({ fotos, veiculoId }: { fotos: FotoSerializada[], v
     };
   }, [imgZoom]);
 
-  const handleDeletar = async (e: React.MouseEvent, fotoId: number, url: string) => {
+  const handleDeletar = async (e: React.MouseEvent, fotoId: number) => {
     e.stopPropagation();
     if (!confirm("Excluir esta foto permanentemente?")) return;
 
     setExcluindoId(fotoId);
     try {
-      await deletarFotoLocal(fotoId, veiculoId, url);
+      await deletarFoto(fotoId, veiculoId);
     } catch {
       alert("Não conseguimos remover essa foto. Tente novamente.");
     } finally {
@@ -90,7 +90,7 @@ export function GaleriaFotos({ fotos, veiculoId }: { fotos: FotoSerializada[], v
               type="button"
               aria-label={`Excluir foto ${foto.id}`}
               disabled={excluindoId === foto.id} 
-              onClick={(e) => handleDeletar(e, foto.id, foto.url)} 
+              onClick={(e) => handleDeletar(e, foto.id)}
               className="absolute top-2 right-2 z-20 p-2 bg-red-500 hover:bg-red-600 active:scale-95 text-white rounded-xl transition-all cursor-pointer opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50"
             >
               {excluindoId === foto.id ? (

@@ -1,7 +1,7 @@
 import { db } from "@/db";
-import { checklistTecnico, veiculos } from "@/db/schema";
+import { checklistTecnico, fotos as fotosTable, status as statusTable, veiculos } from "@/db/schema";
 import { ITENS_VEICULO } from "@/lib/checklist-tecnico";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import { SalvarComoPdf } from "@/components/SalvarComoPdf";
@@ -25,15 +25,31 @@ export default async function PdfVeiculoPage({
 
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [veiculo, checklist] = await Promise.all([
-    db.query.veiculos.findFirst({
-      where: eq(veiculos.id, id),
-      with: { status: true, fotos: true },
-    }),
-    db.query.checklistTecnico.findFirst({
-      where: eq(checklistTecnico.veiculo_id, id),
-    }),
+  const [veiculosEncontrados, fotosVeiculo, checklistsEncontrados] = await Promise.all([
+    db.select({
+      id: veiculos.id,
+      placa: veiculos.placa,
+      modelo: veiculos.modelo,
+      cliente: veiculos.cliente,
+      data_entrada: veiculos.data_entrada,
+      data_prevista_entrega: veiculos.data_prevista_entrega,
+      observacoes: veiculos.observacoes,
+      status_nome: statusTable.nome,
+    })
+      .from(veiculos)
+      .innerJoin(statusTable, eq(veiculos.status_id, statusTable.id))
+      .where(eq(veiculos.id, id))
+      .limit(1),
+    db.select({ id: fotosTable.id, url: fotosTable.url })
+      .from(fotosTable)
+      .where(eq(fotosTable.veiculo_id, id))
+      .orderBy(asc(fotosTable.id)),
+    db.select().from(checklistTecnico)
+      .where(eq(checklistTecnico.veiculo_id, id))
+      .limit(1),
   ]);
+  const veiculo = veiculosEncontrados[0];
+  const checklist = checklistsEncontrados[0];
 
   if (!veiculo) notFound();
 
@@ -62,7 +78,7 @@ export default async function PdfVeiculoPage({
               <h1 className="mt-1 text-2xl font-black uppercase tracking-tight text-jc-navy">{veiculo.placa}</h1>
               <p className="mt-0.5 text-sm font-semibold text-slate-600">{veiculo.modelo}</p>
             </div>
-            <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase text-jc-blue">{veiculo.status.nome}</span>
+          <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase text-jc-blue">{veiculo.status_nome}</span>
           </header>
 
           <section className="mb-4">
@@ -82,11 +98,11 @@ export default async function PdfVeiculoPage({
             </p>
           </section>
 
-          {veiculo.fotos.length > 0 ? (
+          {fotosVeiculo.length > 0 ? (
             <section className="print-group mb-4">
               <h2 className="page-section-title mb-2 print:text-xs uppercase tracking-wide text-jc-navy">Fotos do veículo</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {veiculo.fotos.map((foto, index) => (
+                {fotosVeiculo.map((foto, index) => (
                   <div key={foto.id} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                     <Image
                       src={foto.url}

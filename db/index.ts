@@ -1,31 +1,26 @@
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
+import mysql from "mysql2/promise";
 import * as schema from "./schema";
 import * as relations from "./relations";
 
 const schemaCompleto = { ...schema, ...relations };
-type Database = NodePgDatabase<typeof schemaCompleto>;
+type Database = MySql2Database<typeof schemaCompleto>;
 
 let database: Database | undefined;
 
 function getDatabase(): Database {
   if (database) return database;
 
-  const connectionString = process.env.DATABASE_URL || process.env.NETLIFY_DB_URL;
+  const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error("Banco não configurado. Defina DATABASE_URL ou NETLIFY_DB_URL na Netlify.");
+    throw new Error("Banco não configurado. Defina DATABASE_URL com a conexão MySQL da hospedagem.");
   }
 
-  const pool = new Pool({
-    connectionString,
-    max: Number(process.env.DB_POOL_MAX ?? "3"),
-    idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
-  });
+  const pool = mysql.createPool(connectionString);
+  const client = drizzle(pool, { schema: schemaCompleto, mode: "default" });
+  database = client;
 
-  database = drizzle(pool, { schema: schemaCompleto });
-
-  return database;
+  return client;
 }
 
 // Inicializa o pool só na primeira consulta, não durante a coleta de páginas do build.

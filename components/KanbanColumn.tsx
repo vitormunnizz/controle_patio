@@ -20,13 +20,13 @@ export function KanbanColumn({ coluna, children }: { coluna: ColunaCanvas, child
       )}
     >
       <div className={cn(
-        "flex items-center justify-between gap-1.5 rounded-lg border px-1.5 py-1.5 mb-1.5 shadow-sm",
+        "mb-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5 rounded-lg border px-1.5 py-1.5 shadow-sm",
         style.bg, style.border
       )}>
-        <span className={cn("min-w-0 flex-1 whitespace-normal text-xs font-extrabold uppercase leading-tight tracking-tight pr-1", style.text)}>
+        <span className={cn("min-w-0 break-normal pr-1 text-[11px] font-extrabold uppercase leading-tight tracking-normal [overflow-wrap:normal] sm:text-xs", style.text)}>
           {coluna.nome}
         </span>
-        <span className="bg-white/90 px-1.5 rounded-full text-xs font-bold text-slate-600 shrink-0">
+        <span className="shrink-0 rounded-full bg-white/90 px-1.5 text-xs font-bold text-slate-600">
           {coluna.veiculos.length}
         </span>
       </div>

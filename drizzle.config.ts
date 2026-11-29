@@ -2,7 +2,7 @@ import { defineConfig } from "drizzle-kit";
 import "dotenv/config";
 
 export default defineConfig({
-  dialect: "postgresql",
+  dialect: "mysql",
   schema: "./db/schema.ts",
   out: "./drizzle", // Pasta para futuras migrações
   dbCredentials: {

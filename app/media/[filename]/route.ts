@@ -1,4 +1,6 @@
-import { getStore } from "@netlify/blobs";
+import { db } from "@/db";
+import { fotos } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -15,10 +17,13 @@ export async function GET(
   }
 
   try {
-    const image = await getStore("vehicle-photos").get(filename, { type: "arrayBuffer" });
-    if (!image) return new NextResponse("Não encontrado", { status: 404 });
+    const [foto] = await db.select({ conteudo: fotos.conteudo })
+      .from(fotos)
+      .where(eq(fotos.url, `/media/${filename}`))
+      .limit(1);
+    if (!foto) return new NextResponse("Não encontrado", { status: 404 });
 
-    return new NextResponse(image, {
+    return new NextResponse(Buffer.from(foto.conteudo, "base64"), {
       headers: {
         "Content-Type": "image/webp",
         "Cache-Control": "public, max-age=31536000, immutable",

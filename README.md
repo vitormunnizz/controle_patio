@@ -1,39 +1,37 @@
 # JC Pneus · Gestão
 
-Aplicação pública para acompanhar veículos na oficina, registrar checklist técnico e fotos, e emitir a ficha em PDF.
+Aplicação Next.js para acompanhar veículos na oficina, registrar checklist técnico e fotos e emitir a ficha em PDF.
+
+## Hospedagem na Hostinger
+
+O projeto usa Next.js com Node.js, MySQL e armazenamento persistente das fotos no próprio banco, como texto Base64 em uma coluna `LONGTEXT`. Isso evita depender do disco temporário do servidor.
+
+1. Crie um banco MySQL pelo hPanel e anote o host, porta, usuário, senha e nome do banco.
+2. Abra o phpMyAdmin desse banco vazio e execute o conteúdo de `db/production-schema.sql` uma única vez. O SQL cria as tabelas e os oito status usados pelo sistema.
+3. Importe o repositório na hospedagem de aplicativos Node.js da Hostinger e configure a variável `DATABASE_URL` com o formato `mysql://USUARIO:SENHA@127.0.0.1:3306/NOME_DO_BANCO`, substituindo pelos valores do hPanel. Para esse ambiente, use `127.0.0.1` como host. Se a senha tiver caracteres especiais, codifique-os para URL.
+4. Configure Node.js 22 (também indicado no `package.json`), o comando de build `npm run build` e o comando de inicialização `npm run start` (ou mantenha os comandos detectados pelo painel, se forem equivalentes). O build usa Webpack, já validado neste projeto.
+5. Faça o primeiro deploy e teste cadastro, edição, checklist, inclusão/visualização/remoção de fotos e geração do PDF.
+
+Não é necessário importar os registros nem as fotos antigas: o banco novo começa vazio e os veículos/fotos poderão ser cadastrados novamente.
 
 ## Rodar localmente
 
-Requisitos: Node.js 22 e PostgreSQL.
+Requisitos: Node.js 22 e um banco MySQL 8+ acessível.
 
 1. Instale as dependências com `npm ci`.
-2. Copie `.env.example` para `.env` e configure `DATABASE_URL` com o endereço do PostgreSQL.
-3. Execute o SQL de `db/production-schema.sql` no banco vazio. Se o banco já tem as tabelas principais, confira a estrutura e aplique apenas as tabelas/índices que faltarem.
+2. Copie `.env.example` para `.env.local` e preencha `DATABASE_URL` com a conexão MySQL local.
+3. Execute `db/production-schema.sql` uma vez no banco vazio.
 4. Inicie com `npm run dev` e abra `http://localhost:3000`.
 
-Fotos locais de desenvolvimento ficam em `public/uploads`. Elas não são incluídas no repositório.
-
-## Publicar na Netlify
-
-O projeto usa Next.js App Router, Server Actions, PostgreSQL e Netlify Blobs para persistir as fotos. A Netlify detecta e configura o adaptador Next.js automaticamente; não defina uma pasta `publish` manual nem instale outro adaptador.
-
-1. Envie este repositório para um Git remoto e importe-o na Netlify. Use a integração com Git para que SSR e Server Actions funcionem; este projeto não é um site estático para publicar apenas arrastando uma pasta pronta.
-2. No projeto Netlify, configure a variável de ambiente no escopo **Functions**:
-   - `DATABASE_URL`: conexão PostgreSQL acessível externamente, com SSL conforme exigido pelo provedor. Se criar uma Netlify Database em **Data & Storage → Database**, `NETLIFY_DB_URL` é disponibilizada pela plataforma. A disponibilidade pode depender do plano.
-3. Para o Netlify Database, a migração em `netlify/database/migrations` cria as tabelas na ramificação de produção automaticamente durante o deploy. Para um PostgreSQL externo, execute `db/production-schema.sql` no banco antes do primeiro acesso.
-4. Faça o deploy. A primeira gravação de foto cria/usa o armazenamento Netlify Blobs `vehicle-photos`.
-
-Configuração de build: `npm run build`, Node 22 (em `netlify.toml` e `.nvmrc`). O banco é inicializado somente quando uma página ou ação consulta dados, portanto sua URL não é necessária durante a compilação, mas é obrigatória em **Functions** para o site operar. O arquivo `.env` é apenas local e não deve ser enviado ao Git; a Netlify não importa automaticamente as variáveis de um arquivo `.env` do repositório.
-
-## Observações de operação
+## Dados e fotos
 
 - O site é público e não possui login. Qualquer pessoa com o endereço pode visualizar, cadastrar, editar e excluir veículos e fotos.
-- Use um banco hospedado, com backup habilitado. A conexão local `localhost` funciona apenas na máquina de desenvolvimento.
-- O SQL cria as tabelas e status iniciais, mas não copia os registros e as fotos que já existam no banco local. Faça uma migração de dados separada se precisar manter esses veículos no site publicado.
-- Arquivos antigos referenciados como `/uploads/...` precisam estar presentes em `public/uploads`. Novas fotos na Netlify usam Blobs e URLs `/media/...`.
-- Limite de foto: 2 MB após a conversão para WebP.
+- Veículos podem repetir a placa, pois um carro pode voltar à oficina em outra ocasião.
+- Cada foto WebP (até 2 MB após compressão) fica no MySQL junto do registro da foto e é exibida pela rota `/media/...`.
+- Excluir uma foto ou veículo remove os dados relacionados; mantenha backups do banco habilitados.
+- Os veículos e fotos da antiga hospedagem não são copiados. Refaça os cadastros no novo site conforme combinado.
 
-## Verificações
+## Comandos
 
 ```bash
 npm run lint

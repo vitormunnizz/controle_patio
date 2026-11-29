@@ -29,7 +29,7 @@ async function inserirVeiculo(formData: FormData) {
       data_entrada: formData.get("data_entrada") as string,
       data_prevista_entrega: (formData.get("data_prevista_entrega") as string) || null,
       observacoes: formData.get("observacoes") as string,
-    }).returning({ id: veiculosTable.id });
+    }).$returningId();
 
     await tx.insert(checklistTecnico).values({
       veiculo_id: veiculo.id,

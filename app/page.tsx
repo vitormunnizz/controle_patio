@@ -1,6 +1,6 @@
 import { db } from "@/db";
-import { status as statusTable, veiculos as veiculosTable } from "@/db/schema";
-import { asc, desc, ilike, or } from "drizzle-orm";
+import { fotos as fotosTable, status as statusTable, veiculos as veiculosTable } from "@/db/schema";
+import { asc, desc, eq, inArray, like, or } from "drizzle-orm";
 import { Plus, LayoutDashboard, ArrowLeftRight } from "lucide-react";
 import { cn, statusStyles } from "@/lib/utils";
 import Link from "next/link";
@@ -14,34 +14,66 @@ import { Suspense } from "react";
 async function getDados(searchTerm?: string) {
   const filter = searchTerm 
     ? or(
-        ilike(veiculosTable.placa, `%${searchTerm}%`),
-        ilike(veiculosTable.modelo, `%${searchTerm}%`),
-        ilike(veiculosTable.cliente, `%${searchTerm}%`)
+        like(veiculosTable.placa, `%${searchTerm}%`),
+        like(veiculosTable.modelo, `%${searchTerm}%`),
+        like(veiculosTable.cliente, `%${searchTerm}%`)
       )
     : undefined;
 
-  const resKanban = await db.query.status.findMany({
-    orderBy: [asc(statusTable.ordem)],
-    with: {
-      veiculos: {
-        where: filter,
-        with: { fotos: true },
-      },
-    },
-  });
+  const [resKanban, veiculos, resTabela] = await Promise.all([
+    db.select().from(statusTable).orderBy(asc(statusTable.ordem)),
+    db.select().from(veiculosTable).where(filter).orderBy(asc(veiculosTable.id)),
+    db.select({
+      id: veiculosTable.id,
+      placa: veiculosTable.placa,
+      modelo: veiculosTable.modelo,
+      cliente: veiculosTable.cliente,
+      status_id: veiculosTable.status_id,
+      data_entrada: veiculosTable.data_entrada,
+      status_nome: statusTable.nome,
+      status_ordem: statusTable.ordem,
+    })
+      .from(veiculosTable)
+      .innerJoin(statusTable, eq(veiculosTable.status_id, statusTable.id))
+      .where(filter)
+      .orderBy(desc(veiculosTable.id))
+      .limit(10),
+  ]);
 
-  const resTabela = await db.query.veiculos.findMany({
-    where: filter,
-    limit: 10,
-    orderBy: [desc(veiculosTable.id)],
-    with: { status: true }
-  });
+  const fotosPorVeiculo = new Map<number, FotoSerializada[]>();
+  if (veiculos.length > 0) {
+    const fotos = await db.select({
+      id: fotosTable.id,
+      veiculo_id: fotosTable.veiculo_id,
+      url: fotosTable.url,
+      created_at: fotosTable.created_at,
+    })
+      .from(fotosTable)
+      .where(inArray(fotosTable.veiculo_id, veiculos.map(({ id }) => id)))
+      .orderBy(asc(fotosTable.id));
+
+    for (const foto of fotos) {
+      const fotosDoVeiculo = fotosPorVeiculo.get(foto.veiculo_id) ?? [];
+      fotosDoVeiculo.push({
+        ...foto,
+        created_at: foto.created_at ? String(foto.created_at) : null,
+      });
+      fotosPorVeiculo.set(foto.veiculo_id, fotosDoVeiculo);
+    }
+  }
+
+  const veiculosPorStatus = new Map<number, typeof veiculos>();
+  for (const veiculo of veiculos) {
+    const veiculosDaEtapa = veiculosPorStatus.get(veiculo.status_id) ?? [];
+    veiculosDaEtapa.push(veiculo);
+    veiculosPorStatus.set(veiculo.status_id, veiculosDaEtapa);
+  }
 
   const colunas: ColunaCanvas[] = resKanban.map((col) => ({
     id: col.id,
     nome: col.nome,
     ordem: col.ordem,
-    veiculos: col.veiculos.map((v): VeiculoCanvas => ({
+    veiculos: (veiculosPorStatus.get(col.id) ?? []).map((v): VeiculoCanvas => ({
       id: v.id,
       placa: v.placa,
       modelo: v.modelo,
@@ -50,12 +82,7 @@ async function getDados(searchTerm?: string) {
       observacoes: v.observacoes,
       data_entrada: String(v.data_entrada),
       data_prevista_entrega: v.data_prevista_entrega ? String(v.data_prevista_entrega) : null,
-      fotos: v.fotos.map((f): FotoSerializada => ({
-        id: f.id,
-        veiculo_id: f.veiculo_id,
-        url: f.url,
-        created_at: f.created_at ? String(f.created_at) : null
-      }))
+      fotos: fotosPorVeiculo.get(v.id) ?? [],
     }))
   }));
 
@@ -67,9 +94,9 @@ async function getDados(searchTerm?: string) {
     status_id: v.status_id,
     data_entrada: String(v.data_entrada),
     status: {
-      id: v.status.id,
-      nome: v.status.nome,
-      ordem: v.status.ordem
+      id: v.status_id,
+      nome: v.status_nome,
+      ordem: v.status_ordem
     }
   }));
 

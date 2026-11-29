@@ -2,7 +2,7 @@
 
 import { Camera, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { salvarFotoLocal } from "@/app/veiculos/[id]/actions";
+import { salvarFoto } from "@/app/veiculos/[id]/actions";
 import imageCompression from "browser-image-compression";
 
 export function UploadFoto({ veiculoId }: { veiculoId: number }) {
@@ -24,7 +24,7 @@ export function UploadFoto({ veiculoId }: { veiculoId: number }) {
       const formData = new FormData();
       formData.append("file", compressed);
 
-      await salvarFotoLocal(veiculoId, formData);
+      await salvarFoto(veiculoId, formData);
     } catch {
       alert("Não conseguimos salvar a foto. Tente novamente.");
     } finally {

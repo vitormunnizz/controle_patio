@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { status as statusTable, veiculos as veiculosTable } from "@/db/schema";
+import { fotos as fotosTable, status as statusTable, veiculos as veiculosTable } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { atualizarVeiculo } from "./actions";
 import Link from "next/link";
@@ -26,12 +26,17 @@ export default async function EditarPage({
 
   if (isNaN(id)) return notFound();
 
-  const veiculo = await db.query.veiculos.findFirst({
-    where: eq(veiculosTable.id, id),
-    with: { fotos: true }
-  });
-
-  const listaStatus = await db.select().from(statusTable).orderBy(asc(statusTable.ordem));
+  const [veiculosEncontrados, listaStatus, fotosDoVeiculo] = await Promise.all([
+    db.select().from(veiculosTable).where(eq(veiculosTable.id, id)).limit(1),
+    db.select().from(statusTable).orderBy(asc(statusTable.ordem)),
+    db.select({
+      id: fotosTable.id,
+      veiculo_id: fotosTable.veiculo_id,
+      url: fotosTable.url,
+      created_at: fotosTable.created_at,
+    }).from(fotosTable).where(eq(fotosTable.veiculo_id, id)).orderBy(asc(fotosTable.id)),
+  ]);
+  const veiculo = veiculosEncontrados[0];
 
   if (!veiculo) return notFound();
 
@@ -43,7 +48,7 @@ export default async function EditarPage({
   };
 
   // Mapeamento para enviar dados limpos ao componente de Galeria
-  const fotosVeiculo: FotoSerializada[] = veiculo.fotos.map(f => ({
+  const fotosVeiculo: FotoSerializada[] = fotosDoVeiculo.map(f => ({
     id: f.id,
     veiculo_id: f.veiculo_id,
     url: f.url,
