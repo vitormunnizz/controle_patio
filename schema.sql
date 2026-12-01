@@ -1,6 +1,6 @@
--- Esquema inicial do JC Pneus para MySQL 8.0+ (Hostinger).
--- Execute uma vez em um banco vazio usando phpMyAdmin ou o painel da hospedagem.
--- Não apaga nem altera o banco PostgreSQL antigo.
+-- Esquema MySQL/MariaDB para a versão PHP do JC Pneus.
+-- Execute uma vez em um banco vazio pelo phpMyAdmin.
+SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS status (
   id INT NOT NULL AUTO_INCREMENT,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS veiculos (
   status_id INT NOT NULL,
   observacoes TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY veiculos_status_id_idx (status_id),
   CONSTRAINT veiculos_status_id_fk FOREIGN KEY (status_id)
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS checklist_tecnico (
   veiculo_id INT NOT NULL,
   itens JSON NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY checklist_tecnico_veiculo_id_unique (veiculo_id),
   CONSTRAINT checklist_tecnico_veiculo_id_fk FOREIGN KEY (veiculo_id)

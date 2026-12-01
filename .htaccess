@@ -1,0 +1,19 @@
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^(?:[.]git|[.]tools)(?:/|$) - [F,L]
+
+# Impede que configurações, dumps, ferramentas e arquivos internos sejam baixados.
+<FilesMatch "^(config(\.example)?\.php|README\.md|schema\.sql|AGENTS\.md|CLAUDE\.md|router\.php|\.env.*)$">
+  Require all denied
+</FilesMatch>
+
+RewriteRule ^api/([a-z-]+)$ api.php?action=$1 [QSA,L]
+RewriteRule ^media/([^/]+)$ media.php?filename=$1 [QSA,L]
+
+# Arquivos reais (CSS, logo etc.) são servidos diretamente.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# As páginas são renderizadas pelo PHP e mantêm URLs amigáveis.
+RewriteRule ^ index.php [QSA,L]
